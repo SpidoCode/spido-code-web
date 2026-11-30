@@ -3,9 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './SimpleLanding.css'
 
-export const BETA_DOWNLOAD_URL =
-  'https://github.com/SpidoCode/spido-code/releases/download/v1.0.0-beta/SPIDOCODE-Windows-x64-v1.0.0-beta.zip'
-export const BETA_RELEASE_URL = 'https://github.com/SpidoCode/spido-code/releases/tag/v1.0.0-beta'
+import { DOWNLOAD_CENTER_PATH, downloadGames } from './downloadCatalog'
 
 // El texto real siempre permanece en el árbol accesible; solo cambia su copia decorativa.
 function EncryptedLabel({ text, duration = 405, immediate = false, title = false }: {
@@ -163,6 +161,7 @@ export function Nav() {
         <nav className="simple-nav-links" aria-label="Navegación principal">
           <a href="/#inicio">Inicio</a>
           <a href="/#juegos">Juegos</a>
+          <a href={DOWNLOAD_CENTER_PATH}>Descargas</a>
           <a href="/#ada">A.D.A</a>
         </nav>
 
@@ -316,6 +315,7 @@ export default function SimpleLanding() {
                   <a href="#juegos" className="simple-btn-primary" style={{ padding: '14px 26px' }}>
                     Ver Juegos
                   </a>
+                  <a href={DOWNLOAD_CENTER_PATH} className="simple-btn-ghost">Descargas</a>
                 </div>
               </div>
 
@@ -599,7 +599,7 @@ export function Footer() {
             </p>
             <div className="sec-footer-status">
               <span className="sec-footer-status-dot" />
-              Versión Beta v1.0.0 activa
+              Beta {downloadGames[0].releases[0]?.version} disponible
             </div>
           </div>
 
@@ -611,6 +611,9 @@ export function Footer() {
               </li>
               <li>
                 <a href="/#juegos">Juegos</a>
+              </li>
+              <li>
+                <a href={DOWNLOAD_CENTER_PATH}>Descargas</a>
               </li>
               <li>
                 <a href="/#ada">Sistema A.D.A</a>

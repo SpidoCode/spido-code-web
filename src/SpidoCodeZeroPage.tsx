@@ -1,4 +1,5 @@
-import { Nav, Footer, NeonSpeckles, BETA_DOWNLOAD_URL, BETA_RELEASE_URL } from './SimpleLanding'
+import { DOWNLOAD_CENTER_PATH } from './downloadCatalog'
+import { Nav, Footer, NeonSpeckles } from './SimpleLanding'
 import './SimpleLanding.css'
 
 export default function SpidoCodeZeroPage() {
@@ -42,19 +43,11 @@ export default function SpidoCodeZeroPage() {
               {/* Links de descarga y acciones */}
               <div className="game-central-actions">
                 <a
-                  href={BETA_DOWNLOAD_URL}
+                  href={DOWNLOAD_CENTER_PATH + "#spidocode-0"}
                   className="btn-download-hero"
-                  aria-label="Descargar Beta de SpidoCode 0 para Windows x64"
+
                 >
-                  Descargar Beta para Windows x64
-                </a>
-                <a
-                  href={BETA_RELEASE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-download-release"
-                >
-                  Ver Release en GitHub
+                  Ver descargas para Windows x64
                 </a>
               </div>
             </div>
