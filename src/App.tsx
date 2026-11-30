@@ -257,7 +257,7 @@ function Hero() {
           <a href={DOWNLOAD_CENTER_PATH} className="spido-button" aria-label="Ver descargas de SPIDOCODE para Windows x64">Ver descargas <span aria-hidden="true">↓</span></a>
           <a href={DOWNLOAD_CENTER_PATH} className="spido-button spido-button-secondary">Ver los juegos <span aria-hidden="true">↓</span></a>
         </div>
-            <p className="spido-game-availability" role="note">Beta v1.0.0-beta disponible para Windows x64 · Aproximadamente 100 MB. Descarga, extrae el ZIP y ejecuta SpidoCode.exe.</p>
+            <p className="spido-game-availability" role="note">Consulta las betas disponibles y las instrucciones de instalación en el centro de descargas.</p>
             <div className="spido-hero-companion"><span>SPID / TU COMPAÑERO</span><p>Un pequeño robot con aspecto de computador y patas. Una gran aventura por descubrir.</p></div>
           </div>
         <figure className="spido-capture">

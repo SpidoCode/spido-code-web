@@ -41,7 +41,9 @@ export default function DownloadCenter() {
                     <summary>Historial de versiones</summary>
                     {game.releases.length ? (
                       <ul>{game.releases.map((release) => (
-                        <li key={release.version}><a href={releaseLinks(game, release).notes}>{release.version} · Ver notas</a></li>
+                        <li key={release.version}>
+                          <strong>{release.version}</strong> · <a href={releaseLinks(game, release).download}>Descargar ZIP</a> · <a href={releaseLinks(game, release).notes}>Ver notas</a>
+                        </li>
                       ))}</ul>
                     ) : <p>Todavía no hay versiones publicadas.</p>}
                   </details>
