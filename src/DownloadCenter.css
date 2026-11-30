@@ -1,0 +1,28 @@
+.download-center { color: #2b3040; background: linear-gradient(#eef1f6, #eef1f6 55%, #dce5de); }
+.download-center-header { border-bottom: 1px solid #cbd2dc; }
+.download-center-header > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block: 14px; }
+.download-center-main { padding-block: clamp(32px, 6vw, 74px); }
+.download-center-intro { margin-bottom: 28px; }
+.download-center-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 32px); }
+.download-center-card, .download-center-install { background: #fff; border: 1px solid #cbd2dc; border-radius: 24px; box-shadow: 0 12px 30px #2b304014; }
+.download-center-card { scroll-margin-top: 16px; min-width: 0; }
+.download-center-card > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 23px 23px 0 0; }
+.download-center-content, .download-center-install { padding: clamp(18px, 3vw, 30px); display: grid; gap: 12px; }
+.download-center :is(h2) { font: 700 clamp(1.55rem, 4vw, 2.35rem)/1.15 'Spido Pixel', 'Pixelify Sans', monospace; }
+.download-center-status { justify-self: start; padding: 5px 10px; border-radius: 30px; background: #d6eedc; color: #285837; font-size: .8rem; font-weight: 700; }
+.download-center-meta { font-weight: 600; }
+.download-center-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.download-center details { border-top: 1px solid #dce1e7; padding-top: 12px; }
+.download-center summary { cursor: pointer; font-weight: 600; }
+.download-center details :is(ul,p) { margin-top: 8px; }
+.download-center details a { color: #285837; text-decoration: underline; }
+.download-center-install { margin-top: 26px; }
+.download-center-install ol { list-style: decimal; padding-inline-start: 1.45em; line-height: 1.8; }
+.download-center :is(a, summary):focus-visible { outline: 3px solid #285837; outline-offset: 3px; }
+@media (max-width: 720px) { .download-center-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .download-center-card { animation: download-center-arrive 360ms ease-out both; transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .download-center-card:nth-child(2) { animation-delay: 70ms; }
+  .download-center-card:focus-within, .download-center-card:hover { border-color: #659372; box-shadow: 0 14px 32px #2b304021; }
+}
+@keyframes download-center-arrive { from { transform: translateY(6px); } }

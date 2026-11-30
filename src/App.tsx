@@ -1,3 +1,5 @@
+import DownloadCenter from './DownloadCenter'
+import { DOWNLOAD_CENTER_PATH, downloadGames } from './downloadCatalog'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
@@ -209,8 +211,6 @@ function SectionHeader({
   )
 }
 
-const BETA_DOWNLOAD_URL = 'https://github.com/SpidoCode/spido-code/releases/download/v1.0.0-beta/SPIDOCODE-Windows-x64-v1.0.0-beta.zip'
-const BETA_RELEASE_URL = 'https://github.com/SpidoCode/spido-code/releases/tag/v1.0.0-beta'
 
 function GameDownloads() {
   return (
@@ -222,10 +222,9 @@ function GameDownloads() {
           <p className="spido-eyebrow">BETA DISPONIBLE</p>
           <h3 id="main-game-title">SPIDOCODE</h3>
           <p>El juego principal. Programa junto a Spid y explora su mundo espacial.</p>
-          <p className="spido-download-meta">v1.0.0-beta · Windows x64 · Aproximadamente 100 MB</p>
+          <p className="spido-download-meta">{downloadGames[0].releases[0]?.version} · Windows x64</p>
           <div className="spido-actions">
-            <a href={BETA_DOWNLOAD_URL} className="spido-button" aria-label="Descargar Beta de SPIDOCODE para Windows x64, archivo ZIP">Descargar Beta <span aria-hidden="true">↓</span></a>
-            <a href={BETA_RELEASE_URL} target="_blank" rel="noopener noreferrer" className="spido-button spido-button-secondary" aria-label="Ver Release en GitHub, se abre en una pestaña nueva">Ver Release <span aria-hidden="true">↗</span></a>
+            <a href={DOWNLOAD_CENTER_PATH} className="spido-button" aria-label="Ver descargas de SPIDOCODE para Windows x64">Ver descargas <span aria-hidden="true">↓</span></a>
           </div>
           <ol className="spido-download-steps">
             <li>Descarga el archivo ZIP.</li>
@@ -255,8 +254,8 @@ function Hero() {
             <h1>Aprende programación.<br /><span>Explora un nuevo mundo.</span></h1>
             <p>Programa junto a Spid. Explora un entorno espacial, resuelve misiones y aprende con cada intento.</p>
         <div className="spido-actions">
-          <a href={BETA_DOWNLOAD_URL} className="spido-button" aria-label="Descargar Beta de SPIDOCODE para Windows x64, archivo ZIP">Descargar Beta <span aria-hidden="true">↓</span></a>
-          <a href="#descargas" className="spido-button spido-button-secondary">Ver los juegos <span aria-hidden="true">↓</span></a>
+          <a href={DOWNLOAD_CENTER_PATH} className="spido-button" aria-label="Ver descargas de SPIDOCODE para Windows x64">Ver descargas <span aria-hidden="true">↓</span></a>
+          <a href={DOWNLOAD_CENTER_PATH} className="spido-button spido-button-secondary">Ver los juegos <span aria-hidden="true">↓</span></a>
         </div>
             <p className="spido-game-availability" role="note">Beta v1.0.0-beta disponible para Windows x64 · Aproximadamente 100 MB. Descarga, extrae el ZIP y ejecuta SpidoCode.exe.</p>
             <div className="spido-hero-companion"><span>SPID / TU COMPAÑERO</span><p>Un pequeño robot con aspecto de computador y patas. Una gran aventura por descubrir.</p></div>
@@ -1375,6 +1374,7 @@ function LandingPage() {
 
 export default function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (pathname === DOWNLOAD_CENTER_PATH) return <DownloadCenter />
   if (pathname === '/recuperar-contrasena') return <RequestPasswordRecovery />
   if (pathname === '/confirmar-recuperacion') return <ResetPasswordPage />
   if (pathname === '/reset-password') return <ResetPasswordPage legacy />

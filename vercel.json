@@ -16,6 +16,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/descargas", "destination": "/index.html" },
     {
       "source": "/confirmar-recuperacion",
       "destination": "/index.html"
