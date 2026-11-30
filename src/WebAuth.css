@@ -222,3 +222,18 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+@media (max-width: 700px) {
+  .spido-auth-header nav a,
+  .spido-auth-switch a,
+  .spido-auth-recovery-link,
+  .spido-verify-page :is(.spido-verify-back, .spido-verify-gmail) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .spido-auth-header > .spido-auth-container { gap: 4px 16px; }
+  .spido-auth-switch { margin-block: 8px 0; }
+  .spido-auth-card input { scroll-margin-block: 16px; }
+}
