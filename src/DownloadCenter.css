@@ -26,3 +26,11 @@
   .download-center-card:focus-within, .download-center-card:hover { border-color: #659372; box-shadow: 0 14px 32px #2b304021; }
 }
 @keyframes download-center-arrive { from { transform: translateY(6px); } }
+
+@media (max-width: 720px) {
+  .download-center-actions > a,
+  .download-center-header a,
+  .download-center summary { min-height: 44px; }
+  .download-center summary { padding-block: 10px; }
+  .download-center-content { overflow-wrap: anywhere; }
+}

@@ -99,6 +99,18 @@ export function Nav() {
   const [checking, setChecking] = useState(true)
   const [busy, setBusy] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 821px)')
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMenuOpen(false)
+    }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
+
   const mounted = useRef(false)
 
   useEffect(() => {
@@ -152,44 +164,66 @@ export function Nav() {
   }
 
   return (
-    <header className={`simple-nav ${scrolled ? 'simple-nav-scrolled' : ''}`}>
+    <header
+      className={`simple-nav ${scrolled ? 'simple-nav-scrolled' : ''}`}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !menuOpen) return
+        setMenuOpen(false)
+        menuToggle.current?.focus()
+      }}
+    >
       <div className="simple-container simple-nav-inner">
-        <a href="/#inicio" className="simple-brand" aria-label="SPIDOCODE" data-motion-card="2">
+        <a href="/#inicio" className="simple-brand" aria-label="SPIDOCODE" onClick={() => setMenuOpen(false)} data-motion-card="2">
           SPIDO<span>CODE</span>
         </a>
 
-        <nav className="simple-nav-links" aria-label="Navegación principal">
-          <a href="/#inicio">Inicio</a>
-          <a href="/#juegos">Juegos</a>
-          <a href={DOWNLOAD_CENTER_PATH}>Descargas</a>
-          <a href="/#ada">A.D.A</a>
-        </nav>
+        <button
+          ref={menuToggle}
+          type="button"
+          className="simple-nav-toggle"
+          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={menuOpen}
+          aria-controls="simple-nav-menu"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d={menuOpen ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'} />
+          </svg>
+        </button>
+        <div id="simple-nav-menu" className="simple-nav-menu" data-open={menuOpen}>
+          <nav className="simple-nav-links" aria-label="Navegación principal">
+            <a onClick={() => setMenuOpen(false)} href="/#inicio">Inicio</a>
+            <a onClick={() => setMenuOpen(false)} href="/#juegos">Juegos</a>
+            <a onClick={() => setMenuOpen(false)} href={DOWNLOAD_CENTER_PATH}>Descargas</a>
+            <a onClick={() => setMenuOpen(false)} href="/#ada">A.D.A</a>
+          </nav>
 
-        <div className="simple-nav-cta-group">
-          {checking ? null : session ? (
-            <>
-              <a href="/perfil" className="simple-btn-ghost">
-                Mi Perfil
-              </a>
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                disabled={busy}
-                className="simple-btn-ghost"
-              >
-                {busy ? 'Cerrando sesión' : 'Cerrar sesión'}
-              </button>
-            </>
-          ) : (
-            <>
-              <a href="/login" className="simple-btn-ghost">
-                Iniciar sesión
-              </a>
-              <a href="/registro" className="simple-btn-primary">
-                Registrarse
-              </a>
-            </>
-          )}
+          <div className="simple-nav-cta-group">
+            {checking ? null : session ? (
+              <>
+                <a onClick={() => setMenuOpen(false)} href="/perfil" className="simple-btn-ghost">
+                  Mi Perfil
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  disabled={busy}
+                  className="simple-btn-ghost"
+                >
+                  {busy ? 'Cerrando sesión' : 'Cerrar sesión'}
+                </button>
+              </>
+            ) : (
+              <>
+                <a onClick={() => setMenuOpen(false)} href="/login" className="simple-btn-ghost">
+                  Iniciar sesión
+                </a>
+                <a onClick={() => setMenuOpen(false)} href="/registro" className="simple-btn-primary">
+                  Registrarse
+                </a>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </header>

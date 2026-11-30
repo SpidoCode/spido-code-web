@@ -100,7 +100,15 @@
 .spido-hub-inventory :is(ul, p) { margin: 0; color: var(--muted); font-size: .875rem; }
 .spido-hub-inventory ul { padding-inline-start: 1.15em; list-style: disc; }
 @media (max-width: 850px) { .spido-hub-zero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 400px) { .spido-hub-zero-stats { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .spido-hub-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spido-hub .spido-hub-games button { padding-inline: 8px; }
+  .spido-hub-account button, .spido-hub .spido-hub-refresh { width: 100%; }
+  .spido-hub-inventory { overflow-wrap: anywhere; }
+}
+@media (max-width: 359px) {
+  .spido-hub-zero-stats { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .spido-hub-game:not([hidden]) { animation: spido-hub-enter 180ms ease-out; }
 }
