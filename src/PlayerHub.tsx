@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { learningGuides } from './learningGuides'
@@ -43,45 +43,22 @@ export default function PlayerHub() {
   const [password, setPassword] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const [progress, setProgress] = useState<Progress | null>(null)
-  const [loadingProgress, setLoadingProgress] = useState(false)
-  const [progressError, setProgressError] = useState('')
-
   useEffect(() => {
     if (!supabase) { setChecking(false); return }
     const client = supabase
     let active = true
+    let sessionChanged = false
     void client.auth.getUser().then(({ data, error }) => {
-      if (active) { setUser(error ? null : data.user); setChecking(false) }
-    }).catch(() => { if (active) { setUser(null); setChecking(false) } })
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      if (active) setUser(session?.user ?? null)
+      if (active && !sessionChanged) { setUser(error ? null : data.user); setChecking(false) }
+    }).catch(() => { if (active && !sessionChanged) { setUser(null); setChecking(false) } })
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      if (!active || event === "INITIAL_SESSION") return
+      sessionChanged = true
+      setUser(session?.user ?? null)
+      setChecking(false)
     })
     return () => { active = false; data.subscription.unsubscribe() }
   }, [])
-
-  useEffect(() => {
-    if (!supabase || !user) { setProgress(null); setProgressError(''); return }
-    const client = supabase
-    let active = true
-    const userId = user.id
-    setLoadingProgress(true)
-    setProgress(null)
-    setProgressError('')
-    // Sólo consulta la fila del usuario autenticado, además de las restricciones RLS del servidor.
-    void client.from('player_progress')
-      .select('current_mission_id,completed_missions,unlocked_knowledge,minerals_ship,minerals_spid,map_tier,updated_at')
-      .eq('user_id', userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!active) return
-        setLoadingProgress(false)
-        if (error) {
-          setProgressError('No fue posible consultar el progreso. Verifica que esta web use el mismo proyecto Supabase que el juego y que RLS permita leer solo los datos propios.')
-        } else setProgress(data as Progress | null)
-      })
-    return () => { active = false }
-  }, [user?.id])
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -101,7 +78,7 @@ export default function PlayerHub() {
     const { error } = await supabase.auth.signOut()
     setAuthBusy(false)
     if (error) setNotice('No se pudo cerrar sesión. Inténtalo nuevamente.')
-    else { setUser(null); setProgress(null); setNotice('Sesión cerrada.') }
+    else { setUser(null); setNotice('Sesión cerrada.') }
   }
 
   return <div className="spido-hub">
@@ -115,14 +92,14 @@ export default function PlayerHub() {
         <div>
           <p className="spido-hub-kicker">PERFIL DEL JUGADOR</p>
           <h1 id="hub-title">Tu aventura, <span>tu progreso.</span></h1>
-          <p className="spido-hub-lead">Consulta los datos guardados de tu partida de SpidoCode. Este panel no modifica misiones, minerales ni inventario.</p>
+          <p className="spido-hub-lead">Consulta tus partidas de SpidoCode 0 y SpidoCode Original con una sola cuenta.</p>
         </div>
         <img src="/images/spidocode/spid-smile.png" alt="" width="1024" height="788" />
       </section>
       {!supabase ? <section className="spido-hub-panel" role="status"><h2>Configuración pendiente</h2><p>El portal aún no tiene configuradas sus variables públicas de Supabase. No se puede acceder al perfil.</p></section>
       : checking ? <p className="spido-hub-panel" role="status">Comprobando sesión…</p>
       : !user ? <section className="spido-hub-panel spido-hub-auth">
-          <h2>Inicia sesión</h2><p>Usa la misma cuenta que utilizas en el videojuego.</p>
+          <h2>Inicia sesión</h2><p>Usa la misma cuenta que utilizas en los videojuegos.</p>
           <form onSubmit={signIn}>
             <label>Correo electrónico<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
             <label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
@@ -132,42 +109,215 @@ export default function PlayerHub() {
         </section>
       : <section aria-label="Progreso del jugador">
           <div className="spido-hub-account"><HubIcon name="account" /><div><small>CUENTA CONECTADA</small><strong>{user.email ?? 'Cuenta de jugador'}</strong></div><button type="button" disabled={authBusy} onClick={signOut}>Cerrar sesión</button></div>
-          {loadingProgress ? <p className="spido-hub-panel" role="status">Cargando progreso…</p>
-          : progressError ? <div className="spido-hub-panel" role="alert"><h2>Progreso no disponible</h2><p>{progressError}</p></div>
-          : !progress ? <div className="spido-hub-panel" role="status"><h2>Sin partida sincronizada</h2><p>Esta cuenta todavía no tiene una partida remota registrada. Abre SpidoCode con esa cuenta para generar progreso.</p></div>
-          : <>
-              <div className="spido-hub-stats">
-                <article><HubIcon name="mission" /><small>MISIÓN ACTUAL</small><strong>{progress.current_mission_id ? readable(progress.current_mission_id) : 'Sin datos'}</strong></article>
-                <article><HubIcon name="completed" /><small>MISIONES COMPLETADAS</small><strong>{safeList(progress.completed_missions).length}</strong></article>
-                <article><HubIcon name="ship" /><small>MINERALES EN NAVE</small><strong>{progress.minerals_ship ?? 'Sin datos'}</strong></article>
-                <article><HubIcon name="spid" /><small>MINERALES DE SPID</small><strong>{progress.minerals_spid ?? 'Sin datos'}</strong></article>
-                <article><HubIcon name="map" /><small>NIVEL DEL MAPA</small><strong>{progress.map_tier ?? 'Sin datos'}</strong></article>
-                <article><HubIcon name="guides" /><small>CONOCIMIENTOS</small><strong>{safeList(progress.unlocked_knowledge).length}</strong></article>
-              </div>
-              <section className="spido-hub-panel" aria-labelledby="hub-codex-heading">
-                <div className="spido-hub-codex-heading">
-                  <div><p className="spido-hub-kicker">CONOCIMIENTOS // SINCRONIZADO</p><h2 id="hub-codex-heading">Tu Códice de programación</h2></div>
-                  <span className="spido-hub-codex-total">{learningGuides.filter((guide) => safeList(progress.unlocked_knowledge).includes(guide.id)).length} / {learningGuides.length} guías disponibles</span>
-                </div>
-                <p>Los conocimientos desbloqueados se leen de tu partida sin modificar el progreso del juego.</p>
-                <div className="spido-hub-codex-grid">
-                  {learningGuides.map((guide) => {
-                    const unlocked = safeList(progress.unlocked_knowledge).includes(guide.id)
-                    return <article key={guide.id} className={`spido-hub-codex-card ${unlocked ? 'is-unlocked' : 'is-locked'}`}>
-                      <span><HubIcon name={unlocked ? 'unlocked' : 'locked'} />{guide.group} · {unlocked ? 'Desbloqueado' : 'Pendiente en el juego'}</span>
-                      <h3>{guide.title}</h3>
-                      <p>{unlocked ? guide.summary : 'Continúa avanzando en SpidoCode para desbloquear este conocimiento.'}</p>
-                    </article>
-                  })}
-                </div>
-                {safeList(progress.unlocked_knowledge).some((id) => !learningGuides.some((guide) => guide.id === id)) &&
-                  <p className="spido-hub-note">Otros conocimientos registrados: {safeList(progress.unlocked_knowledge).filter((id) => !learningGuides.some((guide) => guide.id === id)).map(readable).join(', ')}. Todavía no tienen guía web publicada.</p>}
-              </section>
-              <p className="spido-hub-note">Última sincronización registrada: {progress.updated_at ? new Date(progress.updated_at).toLocaleString('es-CL') : 'Sin datos'}. Solo lectura.</p>
-            </>}
+          <GameProgress key={user.id} userId={user.id} />
         </section>}
       {notice && <p role="status" className="spido-hub-notice">{notice}</p>}
     </main>
     <footer className="spido-hub-footer"><div className="spido-hub-container"><span>© 2026 SPIDOCODE</span><a href="/">Volver al inicio ↑</a></div></footer>
   </div>
+}
+
+function OriginalProgress({ progress }: { progress: Progress }) {
+  return <>
+    <div className="spido-hub-stats">
+      <article><HubIcon name="mission" /><small>MISIÓN ACTUAL</small><strong>{progress.current_mission_id ? readable(progress.current_mission_id) : 'Sin datos'}</strong></article>
+      <article><HubIcon name="completed" /><small>MISIONES COMPLETADAS</small><strong>{safeList(progress.completed_missions).length}</strong></article>
+      <article><HubIcon name="ship" /><small>MINERALES EN NAVE</small><strong>{progress.minerals_ship ?? 'Sin datos'}</strong></article>
+      <article><HubIcon name="spid" /><small>MINERALES DE SPID</small><strong>{progress.minerals_spid ?? 'Sin datos'}</strong></article>
+      <article><HubIcon name="map" /><small>NIVEL DEL MAPA</small><strong>{progress.map_tier ?? 'Sin datos'}</strong></article>
+      <article><HubIcon name="guides" /><small>CONOCIMIENTOS</small><strong>{safeList(progress.unlocked_knowledge).length}</strong></article>
+    </div>
+    <section className="spido-hub-panel" aria-labelledby="hub-codex-heading">
+      <div className="spido-hub-codex-heading">
+        <div><p className="spido-hub-kicker">CONOCIMIENTOS // SINCRONIZADO</p><h2 id="hub-codex-heading">Tu Códice de programación</h2></div>
+        <span className="spido-hub-codex-total">{learningGuides.filter((guide) => safeList(progress.unlocked_knowledge).includes(guide.id)).length} / {learningGuides.length} guías disponibles</span>
+      </div>
+      <p>Los conocimientos desbloqueados se leen de tu partida sin modificar el progreso del juego.</p>
+      <div className="spido-hub-codex-grid">
+        {learningGuides.map((guide) => {
+          const unlocked = safeList(progress.unlocked_knowledge).includes(guide.id)
+          return <article key={guide.id} className={`spido-hub-codex-card ${unlocked ? 'is-unlocked' : 'is-locked'}`}>
+            <span><HubIcon name={unlocked ? 'unlocked' : 'locked'} />{guide.group} · {unlocked ? 'Desbloqueado' : 'Pendiente en el juego'}</span>
+            <h3>{guide.title}</h3>
+            <p>{unlocked ? guide.summary : 'Continúa avanzando en SpidoCode para desbloquear este conocimiento.'}</p>
+          </article>
+        })}
+      </div>
+      {safeList(progress.unlocked_knowledge).some((id) => !learningGuides.some((guide) => guide.id === id)) &&
+        <p className="spido-hub-note">Otros conocimientos registrados: {safeList(progress.unlocked_knowledge).filter((id) => !learningGuides.some((guide) => guide.id === id)).map(readable).join(', ')}. Todavía no tienen guía web publicada.</p>}
+    </section>
+    <p className="spido-hub-note">Última sincronización registrada: {progress.updated_at ? new Date(progress.updated_at).toLocaleString('es-CL') : 'Sin datos'}. Solo lectura.</p>
+  </>
+}
+
+type ZeroProgress = {
+  credits: number
+  current_milestone_id: string
+  completed_milestones: unknown
+  unlocked_blocks: unknown
+  unlocked_astronauts: unknown
+  unlocked_stations: unknown
+  hardware_upgrades: unknown
+  sector_size: number
+  updated_at: string
+}
+
+const zeroMilestones = new Map([
+  ['PRIMEROS_PASOS', { name: 'Abastecedor', phase: 1 }],
+  ['FRICCION_Y_REPETICION', { name: 'Fabricación base: segunda entrega', phase: 1 }],
+  ['BUCLE_FARMEO', { name: 'Automatización continua: el bucle', phase: 1 }],
+  ['OPERADOR_CINTA_5X5', { name: 'Operador de cinta automática', phase: 2 }],
+  ['ENSAMBLADOR_FINAL_7X7', { name: 'Ensamblador final de Spido', phase: 3 }],
+  ['DESPACHO_CONTINUO_COMPUERTA', { name: 'Despacho continuo por compuerta', phase: 3 }],
+])
+
+const blockNames = new Map([
+  ['BUCLE', 'Bucle'], ['GIRO_180', 'Giro de 180°'], ['AVANZAR_3', 'Avanzar tres casillas'],
+])
+const stationNames = new Map([
+  ['MESON_PATAS', 'Mesa de fabricación inicial'], ['MESON_SENSORES', 'Mesón de sensores ópticos'],
+  ['MAQUINA_CINTA', 'Cinta automática'], ['BANDEJA_INTERMEDIA', 'Bandeja intermedia'],
+  ['MESA_SPIDO', 'Mesa de ensamble final'], ['COMPUERTA_ENTREGA', 'Compuerta de entrega'],
+])
+const hardwareNames = new Map([
+  ['MEJORA_VELOCIDAD', 'Propulsores rápidos'], ['MEJORA_CINTA', 'Aceleración de cinta'],
+])
+
+const originalFields = 'current_mission_id,completed_missions,unlocked_knowledge,minerals_ship,minerals_spid,map_tier,updated_at'
+const zeroFields = 'credits,current_milestone_id,completed_milestones,unlocked_blocks,unlocked_astronauts,unlocked_stations,hardware_upgrades,sector_size,updated_at'
+
+type ProgressState<T> = { status: 'loading' | 'error' | 'empty' } | { status: 'ready'; data: T }
+
+function useGameProgress<T>(userId: string, table: 'player_progress' | 'player_progress_zero', fields: string) {
+  const [state, setState] = useState<ProgressState<T>>({ status: 'loading' })
+  const [request, setRequest] = useState(0)
+
+  useEffect(() => {
+    if (!supabase) return
+    const client = supabase
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const { data, error } = await client.from(table)
+          .select(fields).eq('user_id', userId).abortSignal(controller.signal).maybeSingle()
+        if (controller.signal.aborted) return
+        if (error) setState({ status: 'error' })
+        else if (data) setState({ status: 'ready', data: data as T })
+        else setState({ status: 'empty' })
+      } catch {
+        if (!controller.signal.aborted) setState({ status: 'error' })
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [userId, table, fields, request])
+
+  function refresh() {
+    setState({ status: 'loading' })
+    setRequest((value) => value + 1)
+  }
+
+  return { state, refresh }
+}
+
+const games = [
+  { id: 'zero', name: 'SpidoCode 0' },
+  { id: 'original', name: 'SpidoCode Original' },
+] as const
+
+function GameProgress({ userId }: { userId: string }) {
+  const original = useGameProgress<Progress>(userId, 'player_progress', originalFields)
+  const zero = useGameProgress<ZeroProgress>(userId, 'player_progress_zero', zeroFields)
+  const [selected, setSelected] = useState<(typeof games)[number]['id']>('zero')
+
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % games.length; break
+      case 'ArrowLeft': next = (index + games.length - 1) % games.length; break
+      case 'Home': next = 0; break
+      case 'End': next = games.length - 1; break
+      default: return
+    }
+    event.preventDefault()
+    setSelected(games[next].id)
+    document.getElementById('hub-tab-' + games[next].id)?.focus()
+  }
+
+  return <>
+    <div className="spido-hub-games" role="tablist" aria-label="Videojuegos">
+      {games.map(({ id, name }, index) => <button key={id} type="button" role="tab"
+        id={'hub-tab-' + id} aria-controls={'hub-game-' + id} aria-selected={selected === id}
+        tabIndex={selected === id ? 0 : -1} onClick={() => setSelected(id)}
+        onKeyDown={(event) => navigateTabs(event, index)}>{name}</button>)}
+    </div>
+    {games.map(({ id, name }) => {
+      const { state, refresh } = id === 'zero' ? zero : original
+      const loading = state.status === 'loading'
+      return <section key={id} role="tabpanel" id={'hub-game-' + id} aria-labelledby={'hub-tab-' + id}
+        tabIndex={0} hidden={selected !== id} className="spido-hub-game">
+        <div className="spido-hub-game-heading">
+          <h2>{name}</h2>
+          <button type="button" onClick={refresh} disabled={loading} className="spido-hub-refresh">
+            {state.status === 'error' ? 'Reintentar consulta' : 'Actualizar progreso'}
+          </button>
+        </div>
+        {loading && <p className="spido-hub-panel" role="status">Cargando progreso…</p>}
+        {state.status === 'error' && <div className="spido-hub-panel" role="alert">
+          <h3>Progreso no disponible</h3><p>No pudimos consultar esta partida. Revisa tu conexión e inténtalo de nuevo.</p>
+        </div>}
+        {state.status === 'empty' && <div className="spido-hub-panel" role="status">
+          <h3>Sin partida registrada</h3><p>Abre {name} con esta cuenta para guardar tu progreso.</p>
+        </div>}
+        {id === 'zero' && zero.state.status === 'ready' && <ZeroProgressPanel progress={zero.state.data} />}
+        {id === 'original' && original.state.status === 'ready' && <OriginalProgress progress={original.state.data} />}
+      </section>
+    })}
+  </>
+}
+
+function inventoryNames(values: unknown, names: Map<string, string>) {
+  return Array.from(new Set(safeList(values))).flatMap((value) => names.get(value) ?? [])
+}
+
+function ZeroProgressPanel({ progress }: { progress: ZeroProgress }) {
+  const milestone = zeroMilestones.get(progress.current_milestone_id)
+  const completed = new Set(safeList(progress.completed_milestones).filter((id) => zeroMilestones.has(id))).size
+  const total = zeroMilestones.size
+  const percentage = Math.round(completed / total * 100)
+  const astronauts = Array.isArray(progress.unlocked_astronauts)
+    ? Array.from(new Set(progress.unlocked_astronauts.filter((id): id is number =>
+        typeof id === 'number' && Number.isInteger(id) && id >= 1 && id <= 5))).sort().map((id) => 'Astro ' + id)
+    : []
+  const inventory = [
+    { name: 'Bloques adquiridos', icon: 'guides', values: inventoryNames(progress.unlocked_blocks, blockNames) },
+    { name: 'Astronautas desbloqueados', icon: 'account', values: astronauts },
+    { name: 'Estaciones adquiridas', icon: 'ship', values: inventoryNames(progress.unlocked_stations, stationNames) },
+    { name: 'Mejoras de hardware', icon: 'unlocked', values: inventoryNames(progress.hardware_upgrades, hardwareNames) },
+  ] as const
+  const synced = new Date(progress.updated_at)
+
+  return <>
+    <section className="spido-hub-panel spido-hub-campaign" aria-labelledby="hub-campaign-title">
+      <div className="spido-hub-codex-heading">
+        <h3 id="hub-campaign-title">Progreso de campaña</h3>
+        <strong>{percentage}%</strong>
+      </div>
+      <progress aria-label="Hitos completados" value={completed} max={total} />
+      <p>{completed} de {total} hitos completados</p>
+    </section>
+    <div className="spido-hub-stats spido-hub-zero-stats">
+      <article><HubIcon name="mission" /><small>HITO ACTUAL</small><strong>{milestone?.name ?? 'Sin datos'}</strong></article>
+      <article><HubIcon name="completed" /><small>FASE ACTUAL</small><strong>{milestone ? 'Fase ' + milestone.phase : 'Sin datos'}</strong></article>
+      <article><HubIcon name="spid" /><small>TUERCAS ACUMULADAS</small><strong>{progress.credits ?? 'Sin datos'}</strong></article>
+      <article><HubIcon name="map" /><small>TAMAÑO DEL SECTOR</small><strong>{progress.sector_size} × {progress.sector_size}</strong></article>
+    </div>
+    <div className="spido-hub-stats spido-hub-zero-stats spido-hub-inventory">
+      {inventory.map(({ name, icon, values }) => <article key={name}>
+        <HubIcon name={icon} /><h3>{name}</h3>
+        {values.length ? <ul>{values.map((value) => <li key={value}>{value}</li>)}</ul> : <p>Ninguno registrado</p>}
+      </article>)}
+    </div>
+    <p className="spido-hub-note">Última sincronización registrada: {progress.updated_at && Number.isFinite(synced.getTime()) ? <time dateTime={progress.updated_at}>{synced.toLocaleString('es-CL')}</time> : 'Sin datos'}. Solo lectura.</p>
+  </>
 }
